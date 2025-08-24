@@ -20,6 +20,7 @@ import {
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { BRAND_MODULE, BrandDTO, BrandModuleService } from "../modules/brand";
+import { SUPPLIER_MODULE, SupplierDTO, SupplierModuleService } from "../modules/supplier";
 
 export default async function seedDemoData({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
@@ -836,11 +837,16 @@ export default async function seedDemoData({ container }: ExecArgs) {
   const brands = await createBrands(container);
   logger.info("Finished seeding brand data.");
 
-  logger.info("Linking products to brands...");
+  logger.info("Seeding supplier data...");
+  const suppliers = await createSuppliers(container);
+  logger.info("Finished seeding supplier data.");
+
+  logger.info("Creating products links...");
   const linksToCreate: LinkDefinition[] = []
+
   for (const product of products) {
-    // Randomly assign a brand to each product
     const randomBrand = brands[Math.floor(Math.random() * brands.length)]
+    const randomSupplier = suppliers[Math.floor(Math.random() * suppliers.length)]
 
     linksToCreate.push({
       [Modules.PRODUCT]: {
@@ -850,11 +856,20 @@ export default async function seedDemoData({ container }: ExecArgs) {
         brand_id: randomBrand.id
       }
     })
+
+    linksToCreate.push({
+      [SUPPLIER_MODULE]: {
+        supplier_id: randomSupplier.id
+      },
+      [Modules.PRODUCT]: {
+        product_id: product.id
+      }      
+    })
   }
   await link.create(linksToCreate)
   logger.info("Finished linking products to brands.");
 
-  
+
   logger.info("Seeding inventory levels.");
 
   const { data: inventoryItems } = await query.graph({
@@ -904,4 +919,23 @@ export async function createBrands(container: MedusaContainer) {
   }
 
   return brands
+}
+
+
+export async function createSuppliers(container: MedusaContainer) {
+  const supplierService = container.resolve<SupplierModuleService>(SUPPLIER_MODULE)
+  const suppliers: SupplierDTO[] = []
+
+  const items = [
+    { name: 'ABC & ZYZ', handle: 'abc-xyz' },
+    { name: 'TimTam LTD', handle: 'timtam' },
+    { name: 'Shoes Unlimited', handle: 'shoes-unlimited' }
+  ]
+
+  for (const supplierData of items) {
+    const s = await supplierService.createSuppliers(supplierData)
+    suppliers.push(s)
+  }
+
+  return suppliers
 }

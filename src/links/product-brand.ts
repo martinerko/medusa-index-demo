@@ -3,6 +3,7 @@ import ProductModule from '@medusajs/medusa/product'
 
 import BrandModule from '../modules/brand'
 
+// each product is assignd one brand
 export default defineLink(
   {
     linkable: ProductModule.linkable.product,
