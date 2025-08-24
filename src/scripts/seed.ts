@@ -1,4 +1,4 @@
-import { CreateInventoryLevelInput, ExecArgs } from "@medusajs/framework/types";
+import { CreateInventoryLevelInput, ExecArgs, LinkDefinition, MedusaContainer } from "@medusajs/framework/types";
 import {
   ContainerRegistrationKeys,
   Modules,
@@ -19,6 +19,7 @@ import {
   linkSalesChannelsToStockLocationWorkflow,
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows";
+import { BRAND_MODULE, BrandDTO, BrandModuleService } from "../modules/brand";
 
 export default async function seedDemoData({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
@@ -333,7 +334,7 @@ export default async function seedDemoData({ container }: ExecArgs) {
     },
   });
 
-  await createProductsWorkflow(container).run({
+  const { result: products } = await createProductsWorkflow(container).run({
     input: {
       products: [
         {
@@ -831,6 +832,29 @@ export default async function seedDemoData({ container }: ExecArgs) {
   });
   logger.info("Finished seeding product data.");
 
+  logger.info("Seeding brand data...");
+  const brands = await createBrands(container);
+  logger.info("Finished seeding brand data.");
+
+  logger.info("Linking products to brands...");
+  const linksToCreate: LinkDefinition[] = []
+  for (const product of products) {
+    // Randomly assign a brand to each product
+    const randomBrand = brands[Math.floor(Math.random() * brands.length)]
+
+    linksToCreate.push({
+      [Modules.PRODUCT]: {
+        product_id: product.id
+      },
+      [BRAND_MODULE]: {
+        brand_id: randomBrand.id
+      }
+    })
+  }
+  await link.create(linksToCreate)
+  logger.info("Finished linking products to brands.");
+
+  
   logger.info("Seeding inventory levels.");
 
   const { data: inventoryItems } = await query.graph({
@@ -855,4 +879,29 @@ export default async function seedDemoData({ container }: ExecArgs) {
   });
 
   logger.info("Finished seeding inventory levels data.");
+}
+
+export async function createBrands(container: MedusaContainer) {
+  const brandService = container.resolve<BrandModuleService>(BRAND_MODULE)
+  const brands: BrandDTO[] = []
+
+  const brandsData = [
+    { name: 'Nike', id: 'nike' },
+    { name: 'Adidas', id: 'adidas' },
+    { name: 'Reebok', id: 'reebok' },
+    { name: 'UGG', id: 'ugg' }
+  ]
+
+  for (const brandData of brandsData) {
+    let existingBrand: BrandDTO | null = null
+    try {
+      existingBrand = await brandService.retrieveBrand(brandData.id)
+      brands.push(existingBrand)
+    } catch (error) {
+      const brand = await brandService.createBrands(brandData)
+      brands.push(brand)
+    }
+  }
+
+  return brands
 }

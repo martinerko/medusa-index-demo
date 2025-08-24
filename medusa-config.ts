@@ -15,6 +15,9 @@ module.exports = defineConfig({
   },
   modules: [
     {
+      resolve: "./src/modules/brand",
+    },
+    {
       resolve: "@medusajs/index",
     }
   ]
