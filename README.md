@@ -40,3 +40,16 @@ npx medusa user -e admin@medusajs.com -p supersecret
 ```sh
 yarn run seed
 ```
+
+
+## BUG
+
+To demonstrate the bug of:
+
+`$ilike` operator not working correctly
+
+start the server, and make authenticated request to:
+
+`{{baseUrl}}/admin/custom` 
+
+See [route.ts](./src/api/admin/custom/route.ts).
