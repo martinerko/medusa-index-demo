@@ -11,9 +11,22 @@ export async function GET(
 
 
   const filters:  IndexQueryInput<"product">['filters'] = {
-    // title: "Medusa T-Shirt",
+    // works
+    // title: "Medusa T-Shirt", 
+    
+    // works
+    // title: { 
+    //   $like: '%Medusa%' 
+    // },
+
+    // works
+    // title: { 
+    //   $ilike: '%Medusa%' 
+    // },
+
+    // DOES NOT WORK
     title: { 
-      $ilike: '%MeDuSa%' 
+      $ilike: '%MEDUSA%' 
     },
   }
 
